@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>Open FixerFind</title>
+
+        <!-- iOS Smart App Banner (optional) -->
+        <!-- <meta name="apple-itunes-app" content="app-id=YOUR_APP_ID, affiliate-data=, app-argument=fixerfind://home"> -->
+
+        <style>
+            /* Minimal, friendly fallback UI */
+            body {
+                font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+                margin: 0;
+                padding: 0;
+                display: flex;
+                min-height: 100vh;
+                align-items: center;
+                justify-content: center;
+                background: #f7fafc;
+            }
+
+            .card {
+                width: 96%;
+                max-width: 520px;
+                background: white;
+                padding: 28px;
+                border-radius: 14px;
+                box-shadow: 0 10px 30px rgba(10, 20, 50, 0.08);
+                text-align: center;
+            }
+
+            .title {
+                color: #0369a1;
+                font-weight: 700;
+                font-size: 20px;
+                margin-bottom: 10px;
+            }
+
+            .text {
+                color: #475569;
+                margin-bottom: 18px;
+            }
+
+            .btns {
+                display: flex;
+                gap: 12px;
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+
+            .btn {
+                padding: 12px 18px;
+                border-radius: 10px;
+                background: #0369a1;
+                color: white;
+                text-decoration: none;
+                font-weight: 600;
+            }
+
+            .btn.secondary {
+                background: #fff;
+                border: 1px solid #e6eef6;
+                color: #0369a1;
+            }
+
+            .small {
+                font-size: 13px;
+                color: #94a3b8;
+                margin-top: 12px;
+            }
+
+        </style>
+    </head>
+
+    <body>
+        <div class="card" id="ui">
+            <div class="title">Open FixerFind</div>
+            <div class="text">We’ll open the best place to get the app for your device — one moment.</div>
+
+            <div class="btns" id="buttons" style="display:none">
+                <a id="btn-ios" class="btn" href="#" target="_blank" rel="noopener">Open on App Store</a>
+                <a id="btn-android" class="btn" href="#" target="_blank" rel="noopener">Open on Google Play</a>
+                <a id="btn-web" class="btn secondary" href="#" target="_blank" rel="noopener">Open Website</a>
+            </div>
+            <div class="small">If nothing happens, use the buttons above.</div>
+        </div>
+
+        <script>
+            // ====== Configure these ======
+            const IOS_URL = "https://apps.apple.com/us/app/your-app/idYOUR_APP_ID";
+            const ANDROID_URL = "https://play.google.com/store/apps/details?id=YOUR_ANDROID_PACKAGE";
+            const WEB_URL = "https://yourdomain.com"; // fallback for desktop / unknown devices
+            const APP_URI = "fixerfind://"; // optional deep link scheme (if your app handles it)
+
+            // ====== Device detection & routing ======
+            function isiOS() {
+                return /iphone|ipad|ipod/i.test(navigator.userAgent);
+            }
+            function isAndroid() {
+                return /android/i.test(navigator.userAgent);
+            }
+            function isWindowsPhone() {
+                return /windows phone/i.test(navigator.userAgent);
+            }
+            function isMobile() {
+                return /iphone|ipad|ipod|android|windows phone/i.test(navigator.userAgent);
+            }
+
+            // Show buttons for manual click fallback
+            function showButtons() {
+                document.getElementById('buttons').style.display = 'flex';
+                document.getElementById('btn-ios').href = IOS_URL;
+                document.getElementById('btn-android').href = ANDROID_URL;
+                document.getElementById('btn-web').href = WEB_URL;
+            }
+
+            // Auto-redirect logic
+            (function route() {
+                // For iOS: try deep link first, then App Store
+                if (isiOS()) {
+                    // If you support universal links, redirect to app URI (will open app) or App Store
+                    // Try opening app via universal link / custom scheme (deferred fallback)
+                    // We'll attempt to open app URI, then after timeout go to App Store
+                    const now = Date.now();
+                    const openApp = () => { window.location = APP_URI; };
+
+                    // Provide a short delay to attempt app open; if app not installed, redirect to App Store
+                    setTimeout(() => {
+                        // If page still visible after 800ms, go to App Store
+                        window.location = IOS_URL;
+                    }, 800);
+
+                    // Try to open the app immediately (iOS Safari will ignore custom scheme sometimes)
+                    openApp();
+
+                    // Also show fallback buttons after a short delay
+                    setTimeout(showButtons, 900);
+                    return;
+                }
+
+                // For Android: use intent link (preferred) or redirect to Play
+                if (isAndroid()) {
+                    // intent URI format will open app if installed, else go to Play Store
+                    // Replace package name below:
+                    const packageName = (new URL(ANDROID_URL)).searchParams.get('id') || "YOUR_ANDROID_PACKAGE";
+                    const intentURI = `intent://#Intent;scheme=${APP_URI.replace("://", "")};package=${packageName};end`;
+                    // Not all browsers support intent:, so fallback:
+                    try {
+                        window.location = intentURI;
+                    } catch (e) {
+                        window.location = ANDROID_URL;
+                    }
+                    // Show fallback buttons
+                    setTimeout(showButtons, 900);
+                    return;
+                }
+
+                // For desktop / unknown: send to web landing page (and show buttons)
+                window.location = WEB_URL;
+                showButtons();
+            })();
+        </script>
+    </body>
+
+</html>
